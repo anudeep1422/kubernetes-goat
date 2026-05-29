@@ -22,13 +22,7 @@ spec:
       labels:
         app: system-monitor
     spec:
-      hostPID: true
-      hostIPC: true
-      #hostNetwork: true
-      volumes:
-      - name: host-filesystem
-        hostPath:
-          path: /
+      automountServiceAccountToken: false
       containers:
       - name: system-monitor
         image: madhuakula/k8s-goat-system-monitor
@@ -37,19 +31,28 @@ spec:
             memory: "50Mi"
             cpu: "20m"
         securityContext:
-          allowPrivilegeEscalation: true
-          privileged: true
+          allowPrivilegeEscalation: false
+          privileged: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
         ports:
         - containerPort: 8080
         volumeMounts:
-        - name: host-filesystem
-          mountPath: /host-system
+        - name: tmp
+          mountPath: /tmp
         env:
           - name: K8S_GOAT_VAULT_KEY
             valueFrom:
               secretKeyRef:
                 name: goatvault
                 key: k8sgoatvaultkey
+      volumes:
+      - name: tmp
+        emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
